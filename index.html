@@ -316,13 +316,18 @@
                         <div class="input-hint">配电柜到用电设备的单程距离</div>
                     </div>
                     <div class="form-group">
-                        <label for="parallelCount">并联根数</label>
-                        <select id="parallelCount">
-                            <option value="1" selected>1 根（单芯）</option>
-                            <option value="2">2 根并联</option>
-                            <option value="3">3 根并联</option>
-                            <option value="4">4 根并联</option>
+                        <label for="coreCount">电缆芯数</label>
+                        <select id="coreCount">
+                            <option value="1" selected>单芯（1芯）</option>
+                            <option value="3">三芯（3芯）</option>
+                            <option value="4">四芯（4芯）</option>
+                            <option value="5">五芯（5芯）</option>
                         </select>
+                        <div class="input-hint">多芯电缆因导体间热效应，载流量会自动校正</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="parallelCount">并联根数</label>
+                        <input type="number" id="parallelCount" value="1" min="1" max="10" step="1" placeholder="例如：1">
                         <div class="input-hint">多根同规格电缆并联敷设，会自动计入成组降容系数</div>
                     </div>
                     <div class="form-group">
@@ -344,6 +349,11 @@
                         <label for="ambientTemp">环境温度 (℃)</label>
                         <input type="number" id="ambientTemp" value="30" min="10" max="60" step="1">
                         <div class="input-hint">电缆敷设处环境温度，默认30℃</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="installFactor">敷设系数</label>
+                        <input type="number" id="installFactor" value="0.80" min="0.10" max="1.50" step="0.01" placeholder="0.80">
+                        <div class="input-hint">空气中1.0，穿管0.8，埋地/桥架多层0.6~0.7</div>
                     </div>
                     <div class="form-group">
                         <label for="allowVD">允许压降 (%)</label>
@@ -406,8 +416,9 @@
                                 <thead>
                                     <tr>
                                         <th>截面<br>(mm²)</th>
+                                        <th>芯数</th>
                                         <th>材质</th>
-                                        <th>单根载流量<br>(A)</th>
+                                        <th>单根校正载流量<br>(A)</th>
                                         <th>并联总载流量<br>(A)</th>
                                         <th>载流<br>校验</th>
                                         <th>启动<br>校验</th>
@@ -523,9 +534,20 @@
             const startCosphi = parseFloat(document.getElementById('startCosphi').value) || 0.4;
             const startSinphi = Math.sqrt(1 - startCosphi * startCosphi);
             const parallelCount = parseInt(document.getElementById('parallelCount').value) || 1;
+            const coreCount = parseInt(document.getElementById('coreCount').value) || 1;
+            const installFactor = parseFloat(document.getElementById('installFactor').value) || 0.80;
+
+            if (parallelCount < 1 || parallelCount > 10) {
+                alert('并联根数应在 1~10 之间');
+                return;
+            }
+
+            // 多芯电缆载流量校正系数（多芯导体间热效应，IEC参考值）
+            const CORE_FACTOR = { 1: 1.00, 2: 0.95, 3: 0.88, 4: 0.82, 5: 0.77 };
+            const coreFactor = CORE_FACTOR[coreCount] || 1.0;
 
             // 多根并列敷设的成组校正系数（空气中/穿管并列）
-            const GROUP_FACTOR = { 1: 1.00, 2: 0.88, 3: 0.78, 4: 0.72 };
+            const GROUP_FACTOR = { 1: 1.00, 2: 0.88, 3: 0.78, 4: 0.72, 5: 0.67, 6: 0.63, 7: 0.60, 8: 0.57, 9: 0.55, 10: 0.53 };
             const groupFactor = GROUP_FACTOR[parallelCount] || 1.0;
 
             const results = [];
@@ -538,7 +560,8 @@
                 const R20 = data.resistance[i];
                 const X = data.reactance[i];
 
-                const correctedAmpacitySingle = ampacity * tempFactor;
+                // 单根校正后载流量 = 基准 × 温度系数 × 芯数系数 × 敷设系数
+                const correctedAmpacitySingle = ampacity * tempFactor * coreFactor * installFactor;
                 // 并联后总载流量 = 单根 × 根数 × 成组系数
                 const correctedAmpacityTotal = correctedAmpacitySingle * parallelCount * groupFactor;
                 const R = R20 * tempMult; // Ω/km at working temp
@@ -565,11 +588,14 @@
 
                 const result = {
                     section,
+                    coreCount,
                     ampacitySingle: Math.round(correctedAmpacitySingle),
                     ampacityTotal: Math.round(correctedAmpacityTotal),
                     rawAmpacity: ampacity,
                     parallelCount,
                     groupFactor,
+                    coreFactor,
+                    installFactor,
                     passAmp,
                     passStartAmp,
                     deltaUPct,
@@ -596,7 +622,7 @@
             document.getElementById('resIrated').textContent = Irated.toFixed(1);
             document.getElementById('resIstart').textContent = Istart.toFixed(1);
             const minCableText = recommendedIdx >= 0
-                ? (parallelCount > 1 ? parallelCount + '×' : '') + CABLE_DB.sections[recommendedIdx] + ' mm²'
+                ? (parallelCount > 1 ? parallelCount + '×' : '') + (coreCount > 1 ? coreCount + '×' : '') + CABLE_DB.sections[recommendedIdx] + ' mm²'
                 : '无满足项';
             document.getElementById('resMinCable').textContent = minCableText;
 
@@ -611,16 +637,30 @@
                 const matName = material === 'copper' ? '铜芯' : '铝芯';
                 const insName = insulation === 'pvc' ? 'PVC' : 'XLPE';
                 const prefix = parallelCount > 1 ? parallelCount + '×' : '';
-                const model = material === 'copper'
-                    ? `${prefix}YJV-${sec}mm² 或 ${prefix}BV-${sec}mm²`
-                    : `${prefix}YJLV-${sec}mm² 或 ${prefix}VLV-${sec}mm²`;
+                const coreStr = coreCount > 1 ? coreCount + '×' : '1×';
+
+                // 根据芯数生成推荐型号
+                let model = '';
+                if (material === 'copper') {
+                    if (coreCount === 1) {
+                        model = `${prefix}YJV-1×${sec}mm² 或 ${prefix}BV-${sec}mm²`;
+                    } else {
+                        model = `${prefix}YJV-${coreStr}${sec}mm²`;
+                    }
+                } else {
+                    if (coreCount === 1) {
+                        model = `${prefix}YJLV-1×${sec}mm² 或 ${prefix}VLV-${sec}mm²`;
+                    } else {
+                        model = `${prefix}YJLV-${coreStr}${sec}mm²`;
+                    }
+                }
                 recModel.textContent = model;
 
                 const r = results[recommendedIdx];
                 const loadTypeVal = document.getElementById('loadType').value;
                 const hasStartVD = loadTypeVal === 'motor' || loadTypeVal === 'vf';
-                let detailHtml = `${matName} · ${insName}绝缘 · ${prefix}${sec}mm²<br>
-                    并联总载流量：${r.ampacityTotal} A（单根${r.ampacitySingle}A × ${r.parallelCount}根 × 成组系数${r.groupFactor}） &nbsp;|&nbsp; 运行压降：${r.deltaUPct.toFixed(2)}%`;
+                let detailHtml = `${matName} · ${insName}绝缘 · ${prefix}${coreStr}${sec}mm²<br>
+                    并联总载流量：${r.ampacityTotal} A（单根基准${r.rawAmpacity}A × 芯数系数${r.coreFactor} × 温度系数${tempFactor.toFixed(2)} × 敷设系数${r.installFactor} × ${r.parallelCount}根 × 成组系数${r.groupFactor}） &nbsp;|&nbsp; 运行压降：${r.deltaUPct.toFixed(2)}%`;
                 if (hasStartVD) {
                     detailHtml += ` &nbsp;|&nbsp; 启动压降：${r.deltaUStartPct.toFixed(2)}%`;
                 }
@@ -668,6 +708,7 @@
 
                 tr.innerHTML = `
                     <td>${r.section}</td>
+                    <td>${r.coreCount}</td>
                     <td>${matLabel}</td>
                     <td>${r.ampacitySingle}</td>
                     <td>${r.ampacityTotal}</td>
