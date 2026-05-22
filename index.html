@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电缆选型校验工具 - 380V三相</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        header {
+            background: linear-gradient(135deg, #1a5276 0%, #2980b9 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        header h1 {
+            font-size: 1.8em;
+            margin-bottom: 8px;
+        }
+        header p {
+            opacity: 0.9;
+            font-size: 0.95em;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 24px;
+        }
+        .card h2 {
+            font-size: 1.2em;
+            color: #1a5276;
+            margin-bottom: 18px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e8f0f8;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 0.9em;
+            color: #555;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid #d0d7de;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #2980b9;
+            box-shadow: 0 0 0 3px rgba(41,128,185,0.1);
+        }
+        .input-hint {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: 4px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #2980b9, #1a5276);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            width: 100%;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(41,128,185,0.3);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .result-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .result-box {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+        .result-box .value {
+            font-size: 1.6em;
+            font-weight: 700;
+            color: #1a5276;
+        }
+        .result-box .label {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 4px;
+        }
+        .result-box.highlight {
+            background: #eaf2f8;
+            border-color: #2980b9;
+        }
+        .recommendation {
+            background: #eafaf1;
+            border: 2px solid #27ae60;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .recommendation h3 {
+            color: #27ae60;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        .recommendation .rec-model {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #1e8449;
+            margin: 8px 0;
+        }
+        .recommendation .rec-detail {
+            color: #555;
+            font-size: 0.95em;
+        }
+        .warning-box {
+            background: #fef5e7;
+            border: 1px solid #f39c12;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            display: none;
+        }
+        .warning-box.show {
+            display: block;
+        }
+        .warning-box h4 {
+            color: #d68910;
+            margin-bottom: 6px;
+            font-size: 1em;
+        }
+        .warning-box ul {
+            margin-left: 18px;
+            font-size: 0.9em;
+            color: #777;
+        }
+        .warning-box li {
+            margin-bottom: 4px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+        th, td {
+            padding: 10px 8px;
+            text-align: center;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        th {
+            background: #f0f4f8;
+            font-weight: 600;
+            color: #4a5568;
+            position: sticky;
+            top: 0;
+        }
+        tr:hover {
+            background: #f8fafc;
+        }
+        tr.recommended {
+            background: #eafaf1 !important;
+            font-weight: 600;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+        .badge-ok {
+            background: #d4edda;
+            color: #155724;
+        }
+        .badge-fail {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .badge-warn {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .formula-box {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 20px;
+            font-size: 0.85em;
+            color: #666;
+        }
+        .formula-box h4 {
+            color: #444;
+            margin-bottom: 8px;
+        }
+        .formula-box code {
+            background: #eef;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: "Consolas", monospace;
+        }
+        .scroll-table {
+            max-height: 520px;
+            overflow-y: auto;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        .no-result {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+        .section-title {
+            font-size: 1em;
+            color: #555;
+            margin: 20px 0 10px;
+            font-weight: 600;
+        }
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 0.85em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>电缆选型校验工具</h1>
+            <p>380V三相交流回路 · 根据功率、启动倍数与电缆长度，自动校验载流量与压降并推荐电缆型号</p>
+        </header>
+
+        <div class="main-grid">
+            <div class="input-section">
+                <div class="card">
+                    <h2>回路参数</h2>
+                    <div class="form-group">
+                        <label for="power">设备功率 (kW)</label>
+                        <input type="number" id="power" value="22" min="0.1" step="0.1" placeholder="例如：22">
+                        <div class="input-hint">电机或负载的额定有功功率</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="cosphi">功率因数 cosφ</label>
+                        <input type="number" id="cosphi" value="0.85" min="0.1" max="1" step="0.01" placeholder="0.85">
+                        <div class="input-hint">电机负载一般取 0.75~0.9</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="loadType">负载类型</label>
+                        <select id="loadType">
+                            <option value="motor" selected>电机（三相异步电动机）</option>
+                            <option value="resistive">阻性/照明负载</option>
+                            <option value="vf">变频/软启动负载</option>
+                        </select>
+                        <div class="input-hint">阻性负载无启动冲击，电机需校验启动压降</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="startMult">启动电流倍数</label>
+                        <input type="number" id="startMult" value="5" min="1" max="10" step="0.1" placeholder="5">
+                        <div class="input-hint">直接启动一般 5~7 倍；软启动/变频约 1.5~2.5 倍</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="startCosphi">启动功率因数 cosφ<sub>st</sub></label>
+                        <input type="number" id="startCosphi" value="0.40" min="0.1" max="1" step="0.01" placeholder="0.40">
+                        <div class="input-hint">电机启动时功率因数较低，一般取 0.30~0.50</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="length">电缆长度 (m)</label>
+                        <input type="number" id="length" value="80" min="1" step="1" placeholder="例如：80">
+                        <div class="input-hint">配电柜到用电设备的单程距离</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="parallelCount">并联根数</label>
+                        <select id="parallelCount">
+                            <option value="1" selected>1 根（单芯）</option>
+                            <option value="2">2 根并联</option>
+                            <option value="3">3 根并联</option>
+                            <option value="4">4 根并联</option>
+                        </select>
+                        <div class="input-hint">多根同规格电缆并联敷设，会自动计入成组降容系数</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="material">导体材质</label>
+                        <select id="material">
+                            <option value="copper" selected>铜芯 (Cu)</option>
+                            <option value="aluminum">铝芯 (Al)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="insulation">绝缘类型</label>
+                        <select id="insulation">
+                            <option value="pvc" selected>PVC / BV / YJV</option>
+                            <option value="xlpe">XLPE / YJV22</option>
+                        </select>
+                        <div class="input-hint">影响载流量与导体工作温度</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="ambientTemp">环境温度 (℃)</label>
+                        <input type="number" id="ambientTemp" value="30" min="10" max="60" step="1">
+                        <div class="input-hint">电缆敷设处环境温度，默认30℃</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="allowVD">允许压降 (%)</label>
+                        <input type="number" id="allowVD" value="5" min="1" max="15" step="0.5">
+                        <div class="input-hint">正常运行时的最大允许电压降</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="allowVDstart">启动允许压降 (%)</label>
+                        <input type="number" id="allowVDstart" value="10" min="1" max="20" step="0.5">
+                        <div class="input-hint">电机启动时的最大允许电压降</div>
+                    </div>
+                    <button class="btn" onclick="calculate()">计算与校验</button>
+                </div>
+
+                <div class="card">
+                    <h2>公式说明</h2>
+                    <div class="formula-box">
+                        <p><strong>额定电流：</strong><code>I = P × 1000 / (√3 × 380 × cosφ)</code></p>
+                        <p style="margin-top:8px"><strong>启动电流：</strong><code>I<sub>st</sub> = I × 启动倍数</code></p>
+                        <p style="margin-top:8px"><strong>运行压降：</strong><code>ΔU% = √3 × I × L × (R·cosφ + X·sinφ) / 380 × 100%</code></p>
+                        <p style="margin-top:8px"><strong>启动压降：</strong><code>ΔU%<sub>st</sub> = √3 × I<sub>st</sub> × L × (R·cosφ<sub>st</sub> + X·sinφ<sub>st</sub>) / 380 × 100%</code></p>
+                        <p style="margin-top:8px"><strong>载流量校正：</strong>按 IEC 60364-5-523 环境温度校正；短时过载按 2.5 倍长期载流量校验</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-section">
+                <div id="resultArea" style="display:none;">
+                    <div class="card">
+                        <h2>计算结果</h2>
+                        <div class="result-summary">
+                            <div class="result-box">
+                                <div class="value" id="resIrated">--</div>
+                                <div class="label">额定电流 (A)</div>
+                            </div>
+                            <div class="result-box">
+                                <div class="value" id="resIstart">--</div>
+                                <div class="label">启动电流 (A)</div>
+                            </div>
+                            <div class="result-box">
+                                <div class="value" id="resMinCable">--</div>
+                                <div class="label">最小推荐截面</div>
+                            </div>
+                        </div>
+
+                        <div id="warningBox" class="warning-box">
+                            <h4>注意</h4>
+                            <ul id="warningList"></ul>
+                        </div>
+
+                        <div id="recommendationBox" class="recommendation" style="display:none;">
+                            <h3>推荐电缆</h3>
+                            <div class="rec-model" id="recModel"></div>
+                            <div class="rec-detail" id="recDetail"></div>
+                        </div>
+
+                        <div class="section-title">各截面校验明细</div>
+                        <div class="scroll-table">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>截面<br>(mm²)</th>
+                                        <th>材质</th>
+                                        <th>单根载流量<br>(A)</th>
+                                        <th>并联总载流量<br>(A)</th>
+                                        <th>载流<br>校验</th>
+                                        <th>启动<br>校验</th>
+                                        <th>运行压降<br>(%)</th>
+                                        <th>压降<br>校验</th>
+                                        <th>启动压降<br>(%)</th>
+                                        <th>启动压降<br>校验</th>
+                                        <th>综合</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="resultTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="emptyState" class="card no-result">
+                    <p>请输入左侧参数后点击「计算与校验」</p>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>数据依据 GB/T 16895.15 / IEC 60364-5-523 标准 · 仅供工程参考，设计请以最新国标为准</p>
+        </footer>
+    </div>
+
+    <script>
+        // 电缆基础数据（铜芯，PVC绝缘，穿管/空气中敷设，30℃环境）
+        // 载流量参考 IEC 60364-5-523 表C.52.3
+        const CABLE_DB = {
+            sections: [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300],
+            copper: {
+                // 载流量 (A) - 2芯/3芯负载，穿管或埋墙敷设
+                ampacity: [17, 25, 32, 41, 57, 76, 101, 125, 151, 192, 232, 269, 300, 341, 400, 458],
+                // 电阻 Ω/km (20℃)
+                resistance: [12.10, 7.41, 4.61, 3.08, 1.83, 1.15, 0.727, 0.524, 0.387, 0.268, 0.193, 0.153, 0.124, 0.0991, 0.0775, 0.061],
+                // 电抗 Ω/km (近似值，低压电缆)
+                reactance: [0.109, 0.102, 0.095, 0.090, 0.080, 0.077, 0.067, 0.065, 0.063, 0.061, 0.060, 0.060, 0.060, 0.060, 0.060, 0.060],
+                tempCoeff: 0.00393
+            },
+            aluminum: {
+                // 铝芯载流量约为铜芯的 1/1.29
+                ampacity: [13, 19, 25, 32, 44, 59, 78, 97, 117, 149, 180, 209, 233, 264, 310, 355],
+                resistance: [20.0, 12.3, 7.65, 5.11, 3.04, 1.91, 1.20, 0.868, 0.641, 0.443, 0.320, 0.253, 0.206, 0.164, 0.125, 0.100],
+                reactance: [0.109, 0.102, 0.095, 0.090, 0.080, 0.077, 0.067, 0.065, 0.063, 0.061, 0.060, 0.060, 0.060, 0.060, 0.060, 0.060],
+                tempCoeff: 0.00403
+            }
+        };
+
+        // 环境温度校正系数 (PVC绝缘，导体工作温度70℃)
+        const TEMP_FACTOR_PVC = {
+            10: 1.22, 15: 1.17, 20: 1.12, 25: 1.06, 30: 1.00,
+            35: 0.94, 40: 0.87, 45: 0.79, 50: 0.71, 55: 0.61, 60: 0.50
+        };
+
+        // XLPE 绝缘导体工作温度90℃
+        const TEMP_FACTOR_XLPE = {
+            10: 1.15, 15: 1.12, 20: 1.08, 25: 1.04, 30: 1.00,
+            35: 0.96, 40: 0.91, 45: 0.87, 50: 0.82, 55: 0.76, 60: 0.71
+        };
+
+        function getTempFactor(temp, insulation) {
+            const table = insulation === 'xlpe' ? TEMP_FACTOR_XLPE : TEMP_FACTOR_PVC;
+            const keys = Object.keys(table).map(Number).sort((a,b)=>a-b);
+            if (temp <= keys[0]) return table[keys[0]];
+            if (temp >= keys[keys.length-1]) return table[keys[keys.length-1]];
+            // 线性插值
+            for (let i = 0; i < keys.length - 1; i++) {
+                if (temp >= keys[i] && temp <= keys[i+1]) {
+                    const t0 = keys[i], t1 = keys[i+1];
+                    const f0 = table[t0], f1 = table[t1];
+                    return f0 + (f1 - f0) * (temp - t0) / (t1 - t0);
+                }
+            }
+            return 1.0;
+        }
+
+        function calculate() {
+            const power = parseFloat(document.getElementById('power').value);
+            const cosphi = parseFloat(document.getElementById('cosphi').value);
+            const startMult = parseFloat(document.getElementById('startMult').value);
+            const length = parseFloat(document.getElementById('length').value);
+            const material = document.getElementById('material').value;
+            const insulation = document.getElementById('insulation').value;
+            const ambientTemp = parseFloat(document.getElementById('ambientTemp').value);
+            const allowVD = parseFloat(document.getElementById('allowVD').value);
+            const allowVDstart = parseFloat(document.getElementById('allowVDstart').value);
+
+            if (!power || power <= 0 || !cosphi || cosphi <= 0 || !length || length <= 0) {
+                alert('请填写有效的功率、功率因数和电缆长度');
+                return;
+            }
+
+            // 额定电流计算
+            const U = 380;
+            const Irated = power * 1000 / (Math.sqrt(3) * U * cosphi);
+            const Istart = Irated * startMult;
+
+            const sinphi = Math.sqrt(1 - cosphi * cosphi);
+            const tempFactor = getTempFactor(ambientTemp, insulation);
+            const data = CABLE_DB[material];
+            const conductorTemp = insulation === 'xlpe' ? 90 : 70;
+            const tempCoeff = data.tempCoeff;
+
+            // 导体工作温度下的电阻修正
+            // R_θ = R_20 * [1 + α * (θ - 20)]
+            const tempMult = 1 + tempCoeff * (conductorTemp - 20);
+
+            const loadType = document.getElementById('loadType').value;
+            const isMotor = loadType === 'motor';
+            const isVF = loadType === 'vf';
+            const startCosphi = parseFloat(document.getElementById('startCosphi').value) || 0.4;
+            const startSinphi = Math.sqrt(1 - startCosphi * startCosphi);
+            const parallelCount = parseInt(document.getElementById('parallelCount').value) || 1;
+
+            // 多根并列敷设的成组校正系数（空气中/穿管并列）
+            const GROUP_FACTOR = { 1: 1.00, 2: 0.88, 3: 0.78, 4: 0.72 };
+            const groupFactor = GROUP_FACTOR[parallelCount] || 1.0;
+
+            const results = [];
+            let recommendedIdx = -1;
+            let minPassIdx = -1;
+
+            for (let i = 0; i < CABLE_DB.sections.length; i++) {
+                const section = CABLE_DB.sections[i];
+                const ampacity = data.ampacity[i];
+                const R20 = data.resistance[i];
+                const X = data.reactance[i];
+
+                const correctedAmpacitySingle = ampacity * tempFactor;
+                // 并联后总载流量 = 单根 × 根数 × 成组系数
+                const correctedAmpacityTotal = correctedAmpacitySingle * parallelCount * groupFactor;
+                const R = R20 * tempMult; // Ω/km at working temp
+                const Lkm = length / 1000;
+
+                // 压降计算：并联时每根电缆均分电流
+                const IratedPerCable = Irated / parallelCount;
+                const IstartPerCable = Istart / parallelCount;
+
+                const deltaU = Math.sqrt(3) * IratedPerCable * Lkm * (R * cosphi + X * sinphi);
+                const deltaUPct = (deltaU / U) * 100;
+
+                const deltaUStart = Math.sqrt(3) * IstartPerCable * Lkm * (R * startCosphi + X * startSinphi);
+                const deltaUStartPct = (deltaUStart / U) * 100;
+
+                // 校验（基于并联后的总能力）
+                const passAmp = Irated <= correctedAmpacityTotal;
+                // 电机短时过载能力：PVC电缆几秒~几十秒内可承受约2.5倍额定载流量
+                const passStartAmp = isMotor ? (Istart <= correctedAmpacityTotal * 2.5) : true;
+                const passVD = deltaUPct <= allowVD;
+                // 只有电机类负载才需要校验启动压降
+                const passVDstart = (isMotor || isVF) ? (deltaUStartPct <= allowVDstart) : true;
+                const passAll = passAmp && passStartAmp && passVD && passVDstart;
+
+                const result = {
+                    section,
+                    ampacitySingle: Math.round(correctedAmpacitySingle),
+                    ampacityTotal: Math.round(correctedAmpacityTotal),
+                    rawAmpacity: ampacity,
+                    parallelCount,
+                    groupFactor,
+                    passAmp,
+                    passStartAmp,
+                    deltaUPct,
+                    passVD,
+                    deltaUStartPct,
+                    passVDstart,
+                    passAll
+                };
+                results.push(result);
+
+                if (passAll && minPassIdx === -1) {
+                    minPassIdx = i;
+                }
+            }
+
+            // 推荐逻辑：满足所有条件的最小截面
+            // 如果没有满足的，找最接近的
+            recommendedIdx = minPassIdx;
+
+            // 显示结果
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('resultArea').style.display = 'block';
+
+            document.getElementById('resIrated').textContent = Irated.toFixed(1);
+            document.getElementById('resIstart').textContent = Istart.toFixed(1);
+            const minCableText = recommendedIdx >= 0
+                ? (parallelCount > 1 ? parallelCount + '×' : '') + CABLE_DB.sections[recommendedIdx] + ' mm²'
+                : '无满足项';
+            document.getElementById('resMinCable').textContent = minCableText;
+
+            // 推荐框
+            const recBox = document.getElementById('recommendationBox');
+            const recModel = document.getElementById('recModel');
+            const recDetail = document.getElementById('recDetail');
+
+            if (recommendedIdx >= 0) {
+                recBox.style.display = 'block';
+                const sec = CABLE_DB.sections[recommendedIdx];
+                const matName = material === 'copper' ? '铜芯' : '铝芯';
+                const insName = insulation === 'pvc' ? 'PVC' : 'XLPE';
+                const prefix = parallelCount > 1 ? parallelCount + '×' : '';
+                const model = material === 'copper'
+                    ? `${prefix}YJV-${sec}mm² 或 ${prefix}BV-${sec}mm²`
+                    : `${prefix}YJLV-${sec}mm² 或 ${prefix}VLV-${sec}mm²`;
+                recModel.textContent = model;
+
+                const r = results[recommendedIdx];
+                const loadTypeVal = document.getElementById('loadType').value;
+                const hasStartVD = loadTypeVal === 'motor' || loadTypeVal === 'vf';
+                let detailHtml = `${matName} · ${insName}绝缘 · ${prefix}${sec}mm²<br>
+                    并联总载流量：${r.ampacityTotal} A（单根${r.ampacitySingle}A × ${r.parallelCount}根 × 成组系数${r.groupFactor}） &nbsp;|&nbsp; 运行压降：${r.deltaUPct.toFixed(2)}%`;
+                if (hasStartVD) {
+                    detailHtml += ` &nbsp;|&nbsp; 启动压降：${r.deltaUStartPct.toFixed(2)}%`;
+                }
+                recDetail.innerHTML = detailHtml;
+            } else {
+                recBox.style.display = 'none';
+            }
+
+            // 警告框
+            const warnBox = document.getElementById('warningBox');
+            const warnList = document.getElementById('warningList');
+            warnList.innerHTML = '';
+            let hasWarn = false;
+
+            if (recommendedIdx < 0) {
+                hasWarn = true;
+                const li = document.createElement('li');
+                li.textContent = '当前参数下，无标准截面能同时满足载流量与压降要求，建议缩短电缆长度或提高配电电压。';
+                warnList.appendChild(li);
+            }
+            if ((isMotor || isVF) && Istart > 400) {
+                hasWarn = true;
+                const li = document.createElement('li');
+                li.textContent = '启动电流较大，建议考虑软启动器或变频器以减小启动冲击。';
+                warnList.appendChild(li);
+            }
+            if (length > 200) {
+                hasWarn = true;
+                const li = document.createElement('li');
+                li.textContent = '电缆长度较长，压降可能是主要制约因素，请重点关注。';
+                warnList.appendChild(li);
+            }
+            warnBox.className = hasWarn ? 'warning-box show' : 'warning-box';
+
+            // 填充表格
+            const tbody = document.getElementById('resultTable');
+            tbody.innerHTML = '';
+
+            for (let i = 0; i < results.length; i++) {
+                const r = results[i];
+                const tr = document.createElement('tr');
+                if (i === recommendedIdx) tr.className = 'recommended';
+
+                const matLabel = material === 'copper' ? '铜' : '铝';
+
+                tr.innerHTML = `
+                    <td>${r.section}</td>
+                    <td>${matLabel}</td>
+                    <td>${r.ampacitySingle}</td>
+                    <td>${r.ampacityTotal}</td>
+                    <td>${badge(r.passAmp ? '通过' : '不足', r.passAmp ? 'ok' : 'fail')}</td>
+                    <td>${badge(r.passStartAmp ? '通过' : '不足', r.passStartAmp ? 'ok' : 'fail')}</td>
+                    <td>${r.deltaUPct.toFixed(2)}</td>
+                    <td>${badge(r.passVD ? '通过' : '超限', r.passVD ? 'ok' : 'fail')}</td>
+                    <td>${r.deltaUStartPct.toFixed(2)}</td>
+                    <td>${badge(r.passVDstart ? '通过' : '超限', r.passVDstart ? 'ok' : 'fail')}</td>
+                    <td>${badge(r.passAll ? '推荐' : '不推荐', r.passAll ? 'ok' : 'fail')}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+
+            // 滚动到结果
+            document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function badge(text, type) {
+            return `<span class="badge badge-${type}">${text}</span>`;
+        }
+
+        // 绑定回车键
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') calculate();
+            });
+        });
+    </script>
+</body>
+</html>
